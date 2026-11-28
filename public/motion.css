@@ -1,0 +1,38 @@
+@media (prefers-reduced-motion: no-preference) {
+  .button, .secondary, .chip, .nav-link, .wallet-link, .home-tabs button, .gift-radio {
+    transition:background-color 170ms ease, border-color 170ms ease, color 170ms ease, transform 150ms ease;
+  }
+  .button:active, .secondary:active, .chip:active, .home-tabs button:active { transform:translateY(2px); }
+  .loading::after {
+    content:'';
+    display:block;
+    width:94px;
+    height:2px;
+    margin-top:9px;
+    background:linear-gradient(90deg, var(--line) 0 26%, var(--accent) 26% 44%, var(--line) 44% 100%);
+    background-size:210% 100%;
+    animation:fleck-loading 850ms ease-in-out 4 alternate;
+  }
+  @keyframes fleck-loading {
+    from { background-position:right; }
+    to { background-position:left; }
+  }
+
+  .box-angle { transition:transform 240ms cubic-bezier(.19,.74,.28,1); }
+
+  .gift-art[data-box-opening] .box-lid .box-face--front::after {
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(110deg, transparent 42%, #ffffff57 50%, transparent 58%) right / 270% 100%;
+    pointer-events:none;
+    animation:fleck-ribbon-shine 1100ms ease-in-out 3;
+  }
+  @keyframes fleck-ribbon-shine {
+    to { background-position:left; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .tile:hover .box-angle { --box-pitch: -3deg; --box-yaw: 8deg; }
+}

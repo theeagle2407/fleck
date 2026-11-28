@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.data/
+.vercel/
+node_modules/
+*.key.json
+*.pem
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+public/gateway-proof.html
+.DS_Store
