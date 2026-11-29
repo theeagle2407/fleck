@@ -5,58 +5,80 @@
   <a href="https://fleck.theeagle2407.workers.dev/#gifts/new">Design a gift</a>
 </p>
 
-Fleck is an app for buying, selling, and sharing tokenized stocks. You can send assets in a sealed gift, publish a basket that others can buy, or fund boxes for a community.
+Fleck is a web app for buying, selling, and sharing tokenized stocks. Send assets in a sealed gift, publish a basket others can buy, or fund a campaign that distributes boxes to a group.
 
 ![Three Fleck gift boxes in indigo, coral, and moss wrapping](docs/fleck-cover.webp)
 
 ## Why we built Fleck
 
-The question behind Fleck was what someone could do with a stock position after buying it. A tokenized stock is an onchain asset designed to track an underlying share price. Its fractional units can move between compatible wallets. A gift or a community reward can give someone a small position whose value they can follow before making a trade of their own.
+The idea behind Fleck came from what tokenization changes about a stock position. A stock token is designed to track an underlying share price. Because fractional units can move between compatible wallets, someone can receive a small position through a gift or a community reward and follow its value before making a trade of their own.
 
-The experience takes its cues from wrapping a present. The sender includes a note and decides who can claim the box. The recipient gets a moment to open it. Fleck keeps a record that shows the sender when the asset reaches the recipient’s wallet.
+Sending an asset still leaves the sender with questions. They need to know what is reserved, who can claim it, and whether it reached the right wallet. A wrapped present inspired how we put those steps together. The sender sets something aside and adds a note. The recipient opens the box when they are ready. Fleck tracks the claim and the transfer so both sides can see what happened.
 
 ## True Markets Gateway integration
 
-Gateway provides the trading wallets and executes orders and transfers. Fleck handles the box, the claim rules, and the inventory reserved for each recipient.
+Gateway provides the trading wallets and executes orders and transfers. Fleck stores the gift and its claim rules and keeps the assets reserved for that box out of the sender’s spendable balance.
 
 | Gateway surface | How Fleck uses it |
 | --- | --- |
-| **Catalog and prices** | Reads live listings across Base, Robinhood Chain, and Solana. Each order keeps the listing’s asset ID and network. |
-| **Accounts and balances** | Sets up a Gateway account for each funded user and reads their settlement address and balances. |
-| **Orders** | Shows the quoted quantity, fee, and maximum debit. The connected wallet approves the order before Fleck submits the signed execution payloads. |
-| **Transfers** | Prepares a separate transfer from the sender’s trading wallet when the recipient opens the box. Fleck checks the asset, amount, and destination and tracks the outcome. |
+| **Catalog and prices** | Reads spot listings and reference prices across Base, Robinhood Chain, and Solana. The asset ID and network follow each token from selection through settlement. |
+| **Accounts and balances** | Provisions a Gateway account when a user sets up funding. **Add funds** shows the trading wallet address and settlement token for the selected network. |
+| **Quotes and orders** | Prepares an order, shows the estimated quantity and fees, and checks the funded balance and any checkout limit. Fleck submits the signed payloads after the user approves the quoted order and records the actual fill. |
+| **Transfers** | Opening a box prepares a transfer from the sender’s trading wallet using the reserved inventory. Fleck checks the quoted asset, amount, and destination and records the delivery once Gateway confirms it. |
 
-The browser wallet signs Fleck’s sign-in and order approvals. The backend exchanges its organization key for a Gateway access token, scopes calls with `TM-On-Behalf-Of`, and signs Gateway payloads with a per-user P-256 key stored encrypted. The API runs in a Cloudflare Durable Object with SQLite storage. [Gateway signing](https://docs.truemarkets.co/gateway/requests-and-signing/) · [Gateway client](lib/gateway.mjs) · [Cloudflare backend](cloud/app.mjs)
+### How signing works
+
+Your browser wallet proves your Fleck identity and signs the terms of a purchase or reservation. The Gateway trading wallet holds the funded balance and filled assets. Fleck’s server exchanges its organization key for a Gateway token, scopes calls with `TM-On-Behalf-Of`, and signs execution payloads with the associated user’s P-256 key. Fleck encrypts these signer keys at rest with AES-256-GCM. [Gateway signing](https://docs.truemarkets.co/gateway/requests-and-signing/) · [Fleck Gateway client](lib/gateway.mjs)
+
+### Architecture
+
+The Cloudflare Worker serves the public app and routes API requests to a SQLite-backed Durable Object. The local Node server uses the same API handlers for wallet sessions, checkout, and gift delivery. [Cloudflare entry point](cloud/app.mjs) · [Shared API](lib/api.mjs)
 
 ```mermaid
 flowchart TD
-    Wallet["Browser and wallet"] -->|"Gift actions and signed approvals"| Fleck["Fleck API on Cloudflare"]
-    Fleck <-->|"Gift and order state"| Store["SQLite storage"]
+    Wallet["Browser and wallet"] -->|"Gift actions and approvals"| Worker["Cloudflare Worker"]
+    Worker --> Fleck["Fleck API in Durable Object"]
+    Fleck <-->|"Reservations and receipts"| Store["SQLite storage"]
     Fleck <-->|"Balances, orders, transfers"| Gateway["True Markets Gateway"]
-    Gateway -->|"Onchain settlement"| Network["Settlement network"]
+    Gateway --> Network["Onchain settlement"]
 ```
+
+### When settlement takes time
+
+The purchase credits the sender’s trading wallet. Delivery is a later transfer to the recipient. During a Gateway interruption, the box can show **Delivery pending** while its assets stay reserved. **Check delivery** looks up a saved transfer and checks its terms before retrying. Fleck marks a box delivered after all its transfers settle. [Gift checkout](lib/gift-checkout.mjs) · [Gift delivery and tracking](lib/commerce.mjs)
 
 ## How Fleck works
 
-1. **Compose.** Add assets and amounts, choose the wrapping, and write a note. Try the recipient experience as a signed-out visitor with **Preview gift → Unwrap preview**.
-2. **Fund and seal.** Buy the contents through Gateway or use assets already held in your trading wallet. Fleck reserves the assets for each sealed box.
-3. **Claim and open.** Send an addressed gift or share a claim link. The recipient connects their wallet, claims the gift, and selects **Open box** to start delivery.
-4. **Track.** **Wallet → Gift links** shows which boxes have been claimed, which transfers are pending, and which have settled.
+1. **Compose.** In **Gift**, add one or more assets, choose the wrapping, and write a note. Use **Preview gift → Unwrap preview** to try the recipient experience as a signed-out visitor.
+2. **Review.** Connect a wallet and choose **Review gift**. Buy the contents through Gateway or use assets you already hold in the trading wallet. Review the amounts and fees before approving.
+3. **Seal and share.** Approve the reservation for an addressed gift or a claim link. Share the link so recipients can reach their boxes. A single link can make several boxes available under the same rules.
+4. **Claim and open.** The recipient connects an eligible wallet, claims the box, and selects **Open box** to start delivery.
+5. **Track.** The sender can view claims, pending deliveries, and settled transfers in **Wallet → Gift links**.
 
-**Baskets** let a creator publish an allocation that buyers can purchase in multiple boxes. **Campaigns** distribute funded boxes by first-come claims or a draw. **Mystery boxes** draw from stocked pools. **Swap** offers direct buys and sells.
+### More ways to use Fleck
 
-## Run Fleck locally
+| Feature | What it supports |
+| --- | --- |
+| **Basket** | Publish a weighted mix of 2–20 assets. Buyers choose a box count and review the asset orders and any creator payment. |
+| **Campaigns** | Reserve rewards for a group and distribute them through first-come claims or a draw, with optional wallet and activity requirements. |
+| **Mystery boxes** | Buy a sealed box from stocked inventory, then open it to receive the asset drawn from that pool. |
+| **Swap** | Buy or sell listed stock tokens using the funded trading balance for that network. |
+
+## Run and verify
 
 Use Node.js 22.13 or later.
 
 ```bash
 npm ci
-npm test
-npm run test:cloud
 npm start
 ```
 
-[Open the local app](http://127.0.0.1:4317) · [Gateway setup and Cloudflare deployment](docs/runbook.md)
+The local app lets you browse the catalog and design a gift. The runbook covers configuring Gateway credentials for funded orders and deploying to Cloudflare. [Open the local app](http://127.0.0.1:4317) · [Setup and deployment](docs/runbook.md)
+
+| Command | What it verifies |
+| --- | --- |
+| `npm test` | 41 automated tests cover wallet sign-in, signed checkout, basket budgets, claims, delivery retries, and receipt matching. |
+| `npm run test:cloud` | Exercises wallet sign-in, a signed order against Gateway fixtures, and persistence after a restart in the local Cloudflare runtime. |
 
 > **Verified transaction on Base.** A Gateway purchase debited **1.00 USDC** and credited **0.00672147 NVDAC** to the sender’s trading wallet. Recipient delivery was pending at the last recorded check. [View the confirmed purchase on BaseScan](https://basescan.org/tx/0xa3b2ff6e7d34166e1fc874069105ea69b0a7b255f90edec41a8b83d0834d021c)
 
