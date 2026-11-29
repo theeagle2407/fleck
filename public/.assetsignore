@@ -1,0 +1,5 @@
+gateway-proof.html
+.*
+*.sqlite*
+*.json
+*.pem

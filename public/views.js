@@ -50,7 +50,7 @@ export function header(route, address, name, reviewOnly=false) {
       <div class="more-links" aria-label="More pages">${more.map(navLink).join('')}</div></details></div></div>`;
 }
 export const footer = () => `<div class="footer-inner">${brand()}<div class="footer-links">
-  <a href="#stocks">Stocks</a><a href="#learn">Learn</a><a href="#faq">FAQ</a><a href="#about">About</a><a href="#receipt">Receipt</a></div>
+  <a href="#stocks">Stocks</a><a href="#learn">Learn</a><a href="#faq">FAQ</a><a href="#about">About</a></div>
   <span>Execution by True Markets</span></div>`;
 export function connectPage(route) {
   return head('Connect your wallet')+

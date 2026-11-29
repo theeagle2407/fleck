@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { verifyPurchaseReceipt } from '../lib/receipt.mjs';
 import { verifySaleCredit } from '../lib/sale-receipt.mjs';
-import reviewApi from '../lib/review-api.mjs';
 import { purchaseRecord as record } from '../public/purchase-record.js';
 import { NETWORKS } from '../public/networks.js';
 
@@ -25,16 +24,6 @@ test('receipt verification checks the payment sum and stock credit belong to the
   await assert.rejects(()=>verifyPurchaseReceipt(rpc),/payment do not match/);
   status.status='0x0';
   await assert.rejects(()=>verifyPurchaseReceipt(rpc),/did not return the confirmed purchase receipt/);
-});
-
-test('public review requests cannot create a wallet session or place an order',async()=>{
-  const read=await reviewApi.fetch(new Request('https://fleck.example/api/index?view=session'));
-  const session=await read.json();
-  assert.deepEqual([session.address,session.available,session.reviewOnly],[null,false,true]);
-  const buy=await reviewApi.fetch(new Request('https://fleck.example/api/trades/execute',{method:'POST'}));
-  assert.equal(buy.status,405);
-  const funds=await reviewApi.fetch(new Request('https://fleck.example/api/wallet'));
-  assert.equal(funds.status,404);
 });
 
 test('a Solana sell receipt sums only the trading wallet’s settlement mint',async()=>{

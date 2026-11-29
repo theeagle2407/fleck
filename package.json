@@ -1,6 +1,6 @@
 {
   "name": "fleck",
-  "version": "3.15.0",
+  "version": "3.16.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,15 +9,20 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test",
-    "review:build": "node scripts/build-review.mjs",
     "gateway:check": "node --env-file-if-exists=.env scripts/gateway-check.mjs",
     "gateway:ready": "node --env-file-if-exists=.env scripts/gateway-release.mjs check",
     "gateway:quote": "node --env-file-if-exists=.env scripts/gateway-release.mjs quote",
     "gateway:proof": "node --env-file-if-exists=.env scripts/gateway-release.mjs proof",
     "gateway:delivery": "node --env-file-if-exists=.env scripts/gateway-release.mjs delivery",
-    "gateway:setup": "node --env-file-if-exists=.env scripts/gateway-setup.mjs"
+    "gateway:setup": "node --env-file-if-exists=.env scripts/gateway-setup.mjs",
+    "deploy": "node scripts/publish-live.mjs",
+    "test:cloud": "node scripts/check-cloud.mjs"
   },
   "dependencies": {
     "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261127.0-beta",
+    "wrangler": "4.169.0"
   }
 }

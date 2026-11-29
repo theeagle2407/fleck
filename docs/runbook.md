@@ -1,40 +1,28 @@
-# Run and review Fleck
+# Publish the full Fleck app
 
-Use Node.js 22.13 or later. From the repository root, run `npm ci`, `npm test`, then `npm start`. Open [Fleck on port 4317](http://127.0.0.1:4317).
+The Cloudflare Worker serves the frontend. A SQLite-backed Durable Object runs the same wallet, order, gift, basket and campaign handlers as the local Node server. Cloudflare stores the organization credential and vault key as encrypted Worker secrets.
 
-## Review the integration
+## Move an existing installation
 
-- [Gift composer](http://127.0.0.1:4317/#gifts/new) reads the live catalog and supports recipient previews before sign-in.
-- [Purchase receipt](http://127.0.0.1:4317/#receipt) includes a BaseScan link. **Verify on Base** checks the confirmed transaction, block, USDC debit, and NVDAC credit.
-- `npm test` runs the isolated Gateway and settlement scenarios, including wallet approvals, checkout limits, delivery retries, and basket and campaign reservations.
-
-## Configure funded trading
-
-Download an organization API key JSON from the [True Markets developer dashboard](https://dashboard.truemarkets.co) and keep it outside the repository. Stop the server with Control+C, then run
+1. Stop the funded local Node server with Control+C. Keep it stopped once you start using the cloud app, so two installations cannot act on different copies of the same balance.
+2. Keep a private backup of the original SQLite database, its matching vault key and organization credential. The publishing command reads the original database in read-only mode. Browser sign-ins start fresh on the public origin.
+3. From this release folder, use Node.js 22.13 or later and run
 
 ```bash
-npm run gateway:setup
-npm run gateway:ready
-npm start
+npm ci
+npm test
+npx wrangler login
+npm run deploy -- "$HOME/Downloads/fleck"
 ```
 
-When asked for the key path, drag the JSON file into Terminal and press Return. Setup creates or preserves the vault key. Back up the SQLite database and its matching vault key separately from the source.
+Use the same Cloudflare account and Worker name as your existing Fleck site. Open the root HTTPS URL printed by Wrangler. The deploy script authenticates with Gateway and verifies the existing encrypted account keys before publishing. It gives the Worker an encrypted snapshot for the first launch. Subsequent deployments retain the live database. The local source folder must contain its original .env and SQLite file. If yours is elsewhere, pass its path as the final argument.
 
-Connect a browser wallet and open **Add funds** to get the deposit address and settlement token for the selected network. Review the current quote and its fees before approving. The purchase limit covers the order debits. Funding and the delivery reserve have their own costs. Review [True Markets go-live guidance](https://docs.truemarkets.co/gateway/go-live/).
+## Verify from the public URL
 
-The sender can use **Wallet → Gift links → Track gift**. The recipient claims the sealed box and opens it to initiate delivery. `npm run gateway:delivery` reads the current status of the saved transfer. After both transactions settle, `npm run gateway:proof` compares the Gateway records and chain receipts and prints the explorer links.
+Open the homepage in a private window. The navigation should say **Connect wallet**. The response from **/api/session** should contain **available: true** and should not contain **reviewOnly: true**. Connect a wallet and sign the login message. Check **Wallet → Gift links** with the original sender account, then **Gift**, **Basket** and **Swap**. A wallet login is sufficient for this check. Real orders require separate approval. Old links beginning with 127.0.0.1 can use the same hash path after the new public origin.
 
-## Publish the reviewer build
+The existing Base purchase settled. Its recipient delivery is pending at the last recorded check. Use the existing gift to reconcile delivery once Gateway is ready. State on your Mac stops reflecting new activity after migration.
 
-From the repository root, create the deployable folder and publish it with a signed-in Vercel CLI session.
+## Local development
 
-```bash
-fleck_review_dir="$(npm run --silent review:build)" &&
-  npx --yes vercel@68.0.0 deploy "$fleck_review_dir" --prod
-```
-
-For a new Vercel project, choose your account scope, name the project **fleck**, and use `./` as the project directory. For later deploys, link the generated folder to the same project.
-
-The generated app opens at the recorded purchase and exposes read-only endpoints for the live Gateway catalog, reference prices, and Base receipt verification. Try the deployed URL in a signed-out browser and run **Design a gift → Preview gift → Unwrap preview** and **Verify on Base**. The export is built from this source and uses public reads, so it needs no Gateway credentials.
-
-For the funded server, run the full Node application against persistent storage. Set `FLECK_PUBLIC_ORIGIN` to the HTTPS origin and `FLECK_DB_PATH` to the persistent SQLite path if needed. Configure the Gateway credential and vault key on that host.
+Run `npm ci`, `npm test`, then `npm start`. Open http://127.0.0.1:4317. To configure a fresh local server for Gateway, run `npm run gateway:setup` with a developer organization key, then `npm run gateway:ready`. Keep local credentials and databases outside Git.

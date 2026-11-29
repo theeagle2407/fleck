@@ -50,7 +50,7 @@ let walletRead=0;
 let stockSearchTimer;
 let stockScan=0;
 let intent = null;
-const route = () => location.hash.slice(1).trim() || (state.reviewOnly?'receipt':'home');
+const route = () => (location.hash === '#receipt' ? 'home' : location.hash.slice(1).trim()) || 'home';
 const selectedNetwork = () => Object.keys(NETWORKS).find(key=>NETWORKS[key].id===wallet.chain);
 const hasAddress = () => Boolean(state.address && wallet.owner===state.address);
 

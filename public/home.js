@@ -3,7 +3,6 @@ import { NETWORKS } from './networks.js';
 import { artwork } from './box-art.js';
 import { BASKET_BOX_LIMIT } from './basket-rules.js';
 import { gate, networkSelect, option } from './views.js';
-import { purchaseRecord } from './purchase-record.js';
 
 export const homeModes = {
   gift:{ name:'Gift', heading:'Send a stock gift', art:'Stock gift', theme:'cobalt' },
@@ -82,17 +81,6 @@ function campaigns(state) {
       ${actions(proceed('Launch a campaign','campaigns/new'),gate('Browse campaigns','campaigns','secondary'))}`;
 }
 
-function purchaseLink() {
-  const {stockAmount,token,paymentAmount,paymentToken,network}=purchaseRecord;
-  return `<a class="home-purchase" href="#receipt">
-    <span class="home-purchase-mark" aria-hidden="true">✓</span>
-    <span class="home-purchase-label"><strong>Recorded purchase</strong>
-      <span>True Markets Gateway · ${network}</span></span>
-    <span class="home-purchase-amount">${paymentAmount} ${paymentToken} → ${stockAmount} ${token}</span>
-    <span class="home-purchase-link">View purchase receipt <span aria-hidden="true">→</span></span>
-  </a>`;
-}
-
 export function homeView(state) {
   const mode = homeModes[state.homeMode];
   const actions = {
@@ -115,6 +103,5 @@ export function homeView(state) {
       <p class="fleck-settlement">${NETWORKS[state.chain].stable} settlement · True Markets</p>
     </div>
     ${artwork(mode.theme, false, mode.art, mode.grouped)}
-  </section>
-  ${purchaseLink()}`;
+  </section>`;
 }
