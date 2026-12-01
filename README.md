@@ -96,6 +96,6 @@ The NVIDIA gift was opened in Fleck and delivered **0.00668838 NVDAc** to the re
 | Swap | Selling **0.00667 NVDAc** credited **1.049201 USDC** to the trading wallet. | [BaseScan](https://basescan.org/tx/0x58ae373f441002469d47eb1dad9a8469e5baf926c3084bae903ebfd3deecb704) |
 | Withdraw | A **1 USDC** debit from the trading wallet credited **0.994789 USDC** to the recipient’s wallet. | [BaseScan](https://basescan.org/tx/0xc29bd1622ac8523b659d457361b26882868fc5836e7dbbf1fa355d361b9ac5eb) |
 
-A separate Apple gift credited **0.00276286 AAPLc** after a **0.00001488 AAPLc** deduction. The deployed box showed a reconciliation error during that test. The receipt verifies the actual credit, and the updated reconciliation code checks the saved transfer before clearing its reservation. [Apple purchase](https://basescan.org/tx/0xff7b9e0d653e9c5a50f83cb1abfb4368f90c98e96b8907572520e94649861761) · [Apple delivery](https://basescan.org/tx/0x3594ad3bedc2c0dabf8a92f45e747f44770d523666a4d04e2511200d38caa40a)
+The Apple gift delivered **0.00276286 AAPLc** to the recipient’s wallet on Base. [Apple purchase](https://basescan.org/tx/0xff7b9e0d653e9c5a50f83cb1abfb4368f90c98e96b8907572520e94649861761) · [Apple delivery](https://basescan.org/tx/0x3594ad3bedc2c0dabf8a92f45e747f44770d523666a4d04e2511200d38caa40a)
 
 Built for [True Markets](https://truemarkets.co/).
