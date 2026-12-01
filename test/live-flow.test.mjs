@@ -974,6 +974,54 @@ test('an above-budget fee leaves claimed stock and its own fee reserve intact',a
   assert.equal(gateway.executed.filter(row=>row.group==='transfers').length,0);
 });
 
+test('a capped gift reconciles its fee-deducted receipt without submitting a second transfer',async t=>{
+  const gateway=settlementFixture();
+  const customer=gateway.customer.bind(gateway);
+  gateway.customer=async (path,...args)=>{
+    const result=await customer(path,...args);
+    return /^\/transfers\/[^/]+$/.test(path) && result.status==='completed'
+      ? {...result,received:'0.00276286'} : result;
+  };
+  const topic='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+  const word=address=>'0x'+address.slice(2).padStart(64,'0');
+  let sender,recipient,fee=1489;
+  const move=(to,units)=>({address:stock.address,topics:[topic,word(sender),word(to)],
+    data:'0x'+units.toString(16).padStart(64,'0')});
+  const rpc=async (url,{body})=>{
+    assert.equal(url,NETWORKS.base.rpc);
+    assert.deepEqual(JSON.parse(body).params,[txHash]);
+    return Response.json({result:{status:'0x1',transactionHash:txHash,
+      logs:[move(secondStock.address,fee),move(recipient,276286)]}});
+  };
+  const {alice,bob,store}=await setup(t,gateway,rpc);
+  await Promise.all([funded(alice),bob.login()]);
+  await buy(alice);
+  sender=(await alice.call('/wallet')).fundAddress;
+  recipient=bob.address;
+  const gift=await publish(alice,{items:[{asset:stock.id,amount:'0.00277774',feeReserve:'0'}]});
+  const {box}=await bob.call('/offers/claim',{id:gift.id});
+  const hold='offer:'+gift.id+':'+stock.id;
+  const pending=await bob.call('/boxes/open',{id:box});
+  assert.equal(pending.state,'opening');
+  assert.match(pending.items[0].problem,/amount did not reconcile/);
+  assert.equal(store.snapshot().holds[hold].units,'2777740000000000');
+  const original=store.snapshot().boxes[box].items[0].tx;
+
+  fee=1488;
+  const delivered=await Promise.all([bob.call('/boxes/open',{id:box}),bob.call('/boxes/open',{id:box})]);
+  for (const receipt of delivered) {
+    assert.equal(receipt.state,'opened');
+    assert.equal(receipt.items[0].received,'0.00276286');
+    assert.equal(receipt.items[0].explorer,'https://basescan.org/tx/'+txHash);
+  }
+  assert.equal(store.snapshot().boxes[box].items[0].tx,original);
+  assert.equal(store.snapshot().holds[hold],undefined);
+  assert.equal(gateway.executed.filter(row=>row.group==='transfers').length,1);
+  const [tracked]=(await alice.call('/offer/'+gift.id)).tracking.boxes;
+  assert.equal(tracked.items[0].qty,'0.00277774');
+  assert.equal(tracked.items[0].received,'0.00276286');
+});
+
 test('preflight reserves later quoted fees within both the funding and checkout limit',async t=>{
   const gateway=settlementFixture('base',2.01);
   const {alice}=await setup(t,gateway);

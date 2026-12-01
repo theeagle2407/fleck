@@ -21,7 +21,7 @@ Use the same Cloudflare account and Worker name as your existing Fleck site. Ope
 
 Open the homepage in a private window. The navigation should say **Connect wallet**. The response from **/api/session** should contain **available: true** and should not contain **reviewOnly: true**. Connect a wallet and sign the login message. Check **Wallet → Gift links** with the original sender account, then **Gift**, **Basket** and **Swap**. A wallet login is sufficient for this check. Real orders require separate approval. Old links beginning with 127.0.0.1 can use the same hash path after the new public origin.
 
-The existing Base purchase settled. Its recipient delivery is pending at the last recorded check. Use the existing gift to reconcile delivery once Gateway is ready. State on your Mac stops reflecting new activity after migration.
+Check existing deliveries through the recipient’s box on the public app. State on your Mac stops reflecting new activity after migration. [Verified Base receipts](../README.md#end-to-end-proof-on-base)
 
 ## Local development
 

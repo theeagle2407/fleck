@@ -489,6 +489,7 @@ function giftDeliveries(items,label='Stock delivery') {
           ${explorer(item.explorer)}
         </div>
       </div>
+      ${item.qty && item.received && item.qty!==item.received?note('Box amount before delivery deductions '+item.qty+' '+symbol+'.','small muted'):''}
       ${item.problem?note(item.problem,'gift-delivery-problem'):''}
       ${item.requestId?`<details class="small"><summary>Request details</summary><p class="proof">True Markets request ${e(item.requestId)}</p></details>`:''}
     </li>`;
